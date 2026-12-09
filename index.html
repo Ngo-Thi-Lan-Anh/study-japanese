@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Học Tiếng Nhật Căn Bản — Hiragana 46 Chữ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            jp: ['Noto Sans JP', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="scanline-grid antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-amber-500/40 bg-slate-900/95 px-4 py-3 text-sm text-amber-200 shadow-2xl backdrop-blur">
+    <p id="toastMessage"></p>
+  </div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/90 bg-slate-950/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
+          Học Tiếng Nhật Căn Bản
+        </h1>
+        <p class="text-xs text-slate-400">
+          Nguyên bảng 46 chữ Hiragana • Học theo nhóm 5 chữ/ngày • Flashcard, Đồ nét, Trò chơi 4 cấp độ & Trợ lý ảo
+        </p>
+      </div>
+
+      <!-- API Key cho Trợ lý AI -->
+      <div class="flex w-full items-center gap-2 sm:w-auto">
+        <input
+          id="apiKeyInput"
+          type="password"
+          placeholder="Gemini API Key (AIza...)"
+          class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-amber-400 focus:outline-none sm:w-60"
+        />
+        <button
+          id="saveKeyBtn"
+          type="button"
+          class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:border-amber-400/60 hover:text-amber-300"
+        >
+          Lưu Key
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <!-- Thanh chọn nhóm học theo ngày (5 chữ/nhóm) + Danh sách chữ trong nhóm -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4 shadow-xl sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-slate-400">Lộ trình 46 chữ Hiragana (5 chữ / nhóm)</p>
+        </div>
+        <span id="progressBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold text-emerald-300"></span>
+      </div>
+
+      <!-- Các nút chọn nhóm 5 chữ/ngày -->
+      <div id="groupSelector" class="mt-3.5 flex flex-wrap gap-1.5"></div>
+
+      <!-- Danh sách chữ cái thuộc nhóm đang chọn -->
+      <div id="charList" class="mt-4 grid grid-cols-5 gap-2.5"></div>
+    </section>
+
+    <!-- Cột trái: Flashcard lật thẻ & Đồ nét | Cột phải: Trò chơi 4 cấp độ -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="space-y-6 lg:col-span-5">
+        <!-- Flashcard lật thẻ -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-amber-400">Flashcard Lật Thẻ</span>
+            <div class="flex gap-1.5">
+              <button id="prevCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400/50">← Trước</button>
+              <button id="nextCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400/50">Sau →</button>
+            </div>
+          </div>
+
+          <div class="flip-scene mt-4 h-48 w-full cursor-pointer" id="flashcardScene" title="Bấm để lật thẻ">
+            <div class="flip-card relative h-full w-full" id="flashcardInner">
+              <div class="flip-face absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-950 p-4 text-center">
+                <span class="font-mono text-[11px] text-slate-500">MẶT TRƯỚC • BẤM ĐỂ LẬT</span>
+                <div id="fcFrontChar" class="jp-char mt-1 text-7xl font-black text-amber-400">あ</div>
+                <button id="fcSpeakBtn" type="button" class="mt-3 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400">
+                  🔊 Nghe phát âm
+                </button>
+              </div>
+              <div class="flip-face flip-back absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-amber-500/40 bg-slate-900 p-4 text-center">
+                <span class="font-mono text-[11px] text-amber-300">MẶT SAU • CÁCH ĐỌC & GHI NHỚ</span>
+                <div id="fcBackRomaji" class="mt-1 font-mono text-2xl font-bold text-sky-300">/a/</div>
+                <p id="fcBackTip" class="mt-2 text-xs leading-relaxed text-slate-300"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Khung đồ nét -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-100">Tập Vẽ Đồ Nét</h2>
+            <div class="flex gap-1.5">
+              <button id="toggleGuideBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Nét mờ</button>
+              <button id="clearCanvasBtn" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-300">Xóa</button>
+            </div>
+          </div>
+          <div class="relative mt-3 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950">
+            <canvas id="traceCanvas" class="block h-48 w-full"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- Trò chơi 4 cấp độ -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-emerald-400">Trò Chơi Ghi Nhớ 4 Cấp Độ</span>
+            <h2 id="gameLevelHeading" class="mt-0.5 text-base font-bold text-slate-100"></h2>
+          </div>
+          <span id="scoreBadge" class="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+            Điểm: 0
+          </span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <button type="button" data-game-lv="1" class="game-lv-btn rounded-xl border border-amber-400 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300">
+            Lv.1 Lật thẻ cặp
+          </button>
+          <button type="button" data-game-lv="2" class="game-lv-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-300 hover:border-slate-600">
+            Lv.2 Chọn chữ đúng
+          </button>
+          <button type="button" data-game-lv="3" class="game-lv-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-300 hover:border-slate-600">
+            Lv.3 Ghép từ & âm
+          </button>
+          <button type="button" data-game-lv="4" class="game-lv-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-300 hover:border-slate-600">
+            Lv.4 Phản xạ nhanh
+          </button>
+        </div>
+
+        <div id="gameArena" class="mt-4 rounded-xl border border-slate-800 bg-slate-950/75 p-4"></div>
+
+        <div class="mt-4 flex items-center justify-between gap-2">
+          <div id="gameFeedback" class="text-xs leading-relaxed text-slate-300"></div>
+          <button id="nextRoundBtn" type="button" class="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400">
+            Lượt mới →
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Trợ lý ảo: Chat & sinh thêm từ luyện tập -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-wider text-sky-400">Trợ Lý Ảo</span>
+          <h2 class="mt-0.5 text-base font-bold text-slate-100">Hỏi Đáp & Thêm Từ Luyện Tập</h2>
+        </div>
+        <button id="aiGenWordsBtn" type="button" class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25">
+          ✨ Sinh thêm từ từ nhóm chữ hiện tại
+        </button>
+      </div>
+
+      <div id="chatBox" class="mt-4 h-52 space-y-2.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/75 p-3 text-xs">
+        <div class="rounded-lg border border-amber-500/25 bg-amber-500/10 p-2.5 text-amber-100">
+          <strong>Trợ lý:</strong> Hỏi mình về cách đọc chữ, trường âm, âm ngắt, pitch accent hoặc bấm sinh thêm từ để luyện ở Lv.3 nhé.
+        </div>
+      </div>
+
+      <div class="mt-3 flex gap-2">
+        <input
+          id="chatInput"
+          type="text"
+          placeholder="Nhắn câu hỏi cho Trợ lý..."
+          class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+        />
+        <button id="sendChatBtn" type="button" class="rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300">
+          Gửi
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
